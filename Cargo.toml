@@ -1,0 +1,33 @@
+[package]
+name = "rattio"
+version = "0.1.0"
+edition = "2024"
+description = "Terminal internet radio receiver with CRT/Nixie animations, TCSS themes, and pure-Rust streaming"
+license = "MIT"
+repository = "https://github.com/wulfalpha/rattio"
+homepage = "https://github.com/wulfalpha/rattio"
+
+[dependencies]
+anyhow = "1"
+chrono = { version = "0.4", features = ["serde"] }
+clap = { version = "4", features = ["derive"] }
+csv = "1"
+directories = "6"
+libloading = "0.8"
+ratatui = "0.30"
+reqwest = { version = "0.12", default-features = false, features = ["json", "rustls-tls-webpki-roots", "gzip"] }
+rustls = { version = "0.23", default-features = false, features = ["ring", "std", "tls12"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+symphonia = { version = "0.5", features = ["mp3", "aac", "isomp4", "ogg", "vorbis", "flac", "pcm", "adpcm"] }
+tachyonfx = "0.25"
+tempfile = "3"
+thiserror = "2"
+tokio = { version = "1", features = ["rt-multi-thread", "macros", "net", "time", "sync", "io-util"] }
+tokio-rustls = "0.26"
+toml = "0.8"
+unicode-width = "0.2"
+webpki-roots = "0.26"
+
+[target.'cfg(not(target_os = "linux"))'.dependencies]
+cpal = "0.15"

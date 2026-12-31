@@ -1,0 +1,205 @@
+/* rattio -- shortwave: deep CRT black & classic P31 phosphor green dial */
+
+$background: #000000;   /* pure CRT black glass */
+$surface:    #07120A;   /* recessed panels and dialogs */
+$panel:      #12301C;   /* dividers, dial ticks, flatline */
+$foreground: #B8F5C8;   /* crisp pale phosphor text */
+$muted:      #3D7350;   /* hints and off-air chrome */
+$primary:    #39E66B;   /* P31 CRT green: dial, selection, bezel */
+$secondary:  #1E8242;   /* dimmed phosphor: eyebrows, tags, unlit Nixie */
+$accent:     #4DFFA6;   /* classic green EM84 Magic Eye & live signal lock */
+$peak:       #E3FFEC;   /* bright phosphor crests */
+$error:      #FF5E4D;   /* recording lamp & stream errors */
+
+Screen {
+    background: $background;
+    color: $foreground;
+}
+
+TunerBezel {
+    background: $background;
+    color: $primary;
+    border: double $primary;
+}
+
+Modal {
+    background: $surface;
+    color: $foreground;
+    border: round $primary;
+}
+
+.eyebrow {
+    color: $secondary;
+    text-style: bold;
+}
+
+.divider {
+    color: $panel;
+}
+
+TopBar #wordmark {
+    color: $primary;
+    text-style: bold;
+}
+
+TopBar #lamp {
+    color: $muted;
+}
+
+TopBar #lamp.live {
+    color: $accent;
+    text-style: bold;
+}
+
+TopBar #lamp.tuning {
+    color: $primary;
+    text-style: bold;
+}
+
+TopBar #rec {
+    color: $error;
+    text-style: bold;
+}
+
+TopBar #sleep {
+    color: $primary;
+}
+
+/* -- illuminated glass tuning dial ------------------------------------ */
+
+Dial > .dial--tick {
+    color: $panel;
+}
+
+Dial > .dial--major {
+    color: $secondary;
+}
+
+Dial > .dial--needle {
+    color: $accent;
+    text-style: bold;
+}
+
+Dial > .dial--trail {
+    color: $secondary;
+}
+
+Dial > .dial--wave {
+    color: $primary;
+}
+
+Dial > .dial--rms {
+    color: $primary;
+}
+
+Dial > .dial--peak {
+    color: $peak;
+    text-style: bold;
+}
+
+Dial > .dial--flat {
+    color: $panel;
+}
+
+Dial > .dial--static {
+    color: $secondary;
+}
+
+/* -- recessed EM84 Magic Eye ------------------------------------------ */
+
+MagicEye > .eye--lit {
+    color: $accent;
+    text-style: bold;
+}
+
+MagicEye > .eye--gap {
+    color: $panel;
+}
+
+/* -- Nixie / VFD tube readout ----------------------------------------- */
+
+Nixie > .nixie--lit {
+    color: $accent;
+    text-style: bold;
+}
+
+Nixie > .nixie--ghost {
+    color: $panel;
+}
+
+/* -- station bank ----------------------------------------------------- */
+
+StationList > .row--normal {
+    background: $background;
+    color: $foreground;
+}
+
+StationList > .row--cursor {
+    background: $primary;
+    color: $background;
+    text-style: bold;
+}
+
+StationList > .row--playing {
+    color: $peak;
+    text-style: bold;
+}
+
+StationList > .row--favorite {
+    color: $accent;
+}
+
+/* -- now playing ------------------------------------------------------ */
+
+NowPlaying #np-title {
+    color: $peak;
+    text-style: bold;
+}
+
+NowPlaying #np-station {
+    color: $primary;
+    text-style: bold;
+}
+
+NowPlaying #np-detail {
+    color: $muted;
+}
+
+NowPlaying #np-tags {
+    color: $secondary;
+}
+
+NowPlaying #np-error {
+    color: $error;
+    text-style: bold;
+}
+
+/* -- transport strip -------------------------------------------------- */
+
+ControlBar {
+    background: $background;
+    color: $muted;
+    border: solid $panel;
+}
+
+ControlBar #transport {
+    color: $muted;
+}
+
+ControlBar #transport.live {
+    color: $accent;
+    text-style: bold;
+}
+
+ControlBar #transport.paused {
+    color: $primary;
+}
+
+ControlBar #transport.error {
+    color: $error;
+    text-style: bold;
+}
+
+ControlBar #volume {
+    color: $primary;
+}
