@@ -13,6 +13,7 @@ use crate::keys::{Action, map_key};
 use crate::library::config::{Config, KeymapKind, VisualiserMode};
 use crate::library::history::TrackHistory;
 use crate::library::stations::{Station, StationLibrary};
+use crate::mpris::{MediaCommand, MprisHandle, MprisSnapshot};
 use crate::sleep::{SleepTick, SleepTimer};
 use crate::theme::{Theme, ThemeRegistry};
 use crate::ui::clipboard::copy_to_clipboard;
@@ -73,6 +74,8 @@ pub struct App {
     tuner: TunerState,
     crt: CrtEffects,
     sleep: SleepTimer,
+    mpris: MprisHandle,
+    media_rx: mpsc::Receiver<MediaCommand>,
     modal: Option<ActiveModal>,
     pending_edit_library: bool,
 
@@ -109,12 +112,14 @@ impl App {
         player: Box<dyn PlayerBackend>,
         autoplay: Option<Station>,
         sleep_minutes: Option<u16>,
+        media_keys: bool,
     ) -> Self {
         let theme = themes
             .get(&config.theme)
             .map(|e| e.theme.clone())
             .unwrap_or_else(Theme::receiver);
         let (bg_tx, bg_rx) = mpsc::channel();
+        let (mpris, media_rx) = MprisHandle::start(&rt, media_keys);
 
         let mut app = Self {
             rt,
@@ -138,6 +143,8 @@ impl App {
             tuner: TunerState::default(),
             crt: CrtEffects::default(),
             sleep: SleepTimer::default(),
+            mpris,
+            media_rx,
             modal: None,
             pending_edit_library: false,
             nixie_override: None,
@@ -175,6 +182,7 @@ impl App {
         let res = self.event_loop(&mut terminal);
         ratatui::restore();
         self.flush_config_if_dirty();
+        self.mpris.shutdown();
         self.player.shutdown();
         res
     }
@@ -322,10 +330,20 @@ impl App {
 
     fn tick(&mut self, now: Instant, dt: Duration) {
         self.drain_bg_messages();
+        self.drain_media_commands();
         self.tuner.step(dt.as_secs_f32(), self.config.animations);
 
         let status = self.player.status();
         let meter = self.player.meter();
+        let active_station = self
+            .playing_key
+            .as_deref()
+            .and_then(|k| self.library.find_by_key(k));
+        self.mpris.update(MprisSnapshot::from_app(
+            &status,
+            active_station,
+            !self.library.is_empty(),
+        ));
 
         if now.duration_since(self.last_meter_push) >= METER_STEP {
             self.last_meter_push = now;
@@ -421,6 +439,86 @@ impl App {
         {
             self.flush_config_if_dirty();
         }
+    }
+
+    fn drain_media_commands(&mut self) {
+        while let Ok(cmd) = self.media_rx.try_recv() {
+            match cmd {
+                MediaCommand::Play => {
+                    let st = self.player.status();
+                    if st.state == PlayerState::Paused {
+                        self.player.toggle_pause();
+                    } else if st.state != PlayerState::Playing
+                        && st.state != PlayerState::Buffering
+                        && let Some(station) = self.selected_station().cloned()
+                    {
+                        self.start_station(station, true);
+                    }
+                }
+                MediaCommand::Pause => {
+                    if self.player.status().state == PlayerState::Playing {
+                        self.player.toggle_pause();
+                    }
+                }
+                MediaCommand::PlayPause => {
+                    let st = self.player.status();
+                    if st.is_active() {
+                        self.player.toggle_pause();
+                    } else if let Some(station) = self.selected_station().cloned() {
+                        self.start_station(station, true);
+                    }
+                }
+                MediaCommand::Stop => {
+                    self.cancel_reconnect();
+                    self.player.stop();
+                    self.playing_key = None;
+                    self.playing_since = None;
+                    self.tuner.clear_signal();
+                    self.tuner.set_target(None, self.config.animations);
+                }
+                MediaCommand::Next => self.step_station(1),
+                MediaCommand::Previous => self.step_station(-1),
+                MediaCommand::SetVolume(vol) => {
+                    if self.sleep.is_fading() {
+                        let _ = self.sleep.cancel();
+                        self.set_toast("Sleep fade cancelled.");
+                    }
+                    let clamped = vol.min(100);
+                    let cur = self.player.status();
+                    if clamped > 0 && cur.muted {
+                        self.player.toggle_mute();
+                    }
+                    self.player.set_volume(clamped);
+                    self.config.volume = clamped;
+                    self.config_dirty_since = Some(Instant::now());
+                    self.nixie_override = None;
+                    self.pulse_nixie();
+                }
+                MediaCommand::Quit => {
+                    self.modal = None;
+                    self.quitting = true;
+                    if self.config.animations {
+                        self.crt.trigger_power_off(&self.theme);
+                    }
+                }
+            }
+        }
+    }
+
+    fn step_station(&mut self, delta: isize) {
+        let visible = self.visible_stations();
+        if visible.is_empty() {
+            return;
+        }
+        let base = self
+            .playing_key
+            .as_deref()
+            .and_then(|k| visible.iter().position(|s| s.key() == k))
+            .unwrap_or(self.selected.min(visible.len() - 1));
+        let next_idx = (base as isize + delta).rem_euclid(visible.len() as isize) as usize;
+        let station = visible[next_idx].clone();
+        self.selected = next_idx;
+        self.start_station(station, true);
     }
 
     fn drain_bg_messages(&mut self) {
@@ -734,11 +832,11 @@ impl App {
                 self.themes = ThemeRegistry::load(None);
                 let warn = self.themes.warnings().first().cloned();
                 let entries = self.themes.entries().to_vec();
-                self.modal = Some(ActiveModal::Themes(ThemeModal::new(
+                self.modal = Some(ActiveModal::Themes(Box::new(ThemeModal::new(
                     entries,
                     self.theme.clone(),
                     warn,
-                )));
+                ))));
             }
             Action::ToggleAnimations => {
                 self.config.animations = !self.config.animations;
@@ -755,7 +853,7 @@ impl App {
                     .as_deref()
                     .and_then(|k| self.library.find_by_key(k))
                     .cloned();
-                self.modal = Some(ActiveModal::Directory(DirectoryModal::new(prior)));
+                self.modal = Some(ActiveModal::Directory(Box::new(DirectoryModal::new(prior))));
             }
             Action::ToggleHelp => {
                 self.modal = Some(ActiveModal::Help);
@@ -859,7 +957,7 @@ impl App {
                 if self.handle_directory_key(key, &mut dir) {
                     self.modal = Some(ActiveModal::Directory(dir));
                 } else {
-                    self.close_directory_modal(dir);
+                    self.close_directory_modal(*dir);
                 }
             }
         }

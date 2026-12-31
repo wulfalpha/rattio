@@ -3,6 +3,7 @@ mod audio;
 mod browser;
 mod keys;
 mod library;
+mod mpris;
 mod sleep;
 mod theme;
 mod ui;
@@ -102,6 +103,10 @@ struct Cli {
     /// Start with a sleep timer (in minutes) for this run
     #[arg(long, value_name = "MINUTES")]
     sleep: Option<u16>,
+
+    /// Disable desktop MPRIS media controls for this run
+    #[arg(long = "no-media-keys")]
+    no_media_keys: bool,
 
     /// Headless stream test: play a URL directly without opening the TUI
     #[arg(long, value_name = "URL")]
@@ -315,6 +320,7 @@ fn main() -> ExitCode {
         player,
         autoplay,
         cli.sleep,
+        !cli.no_media_keys,
     );
     match app.run() {
         Ok(()) => ExitCode::SUCCESS,

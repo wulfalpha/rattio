@@ -1,11 +1,10 @@
 [package]
 name = "rattio"
-version = "0.1.0"
+version = "0.1.1"
 edition = "2024"
 description = "Terminal internet radio receiver with CRT/Nixie animations, TCSS themes, and pure-Rust streaming"
 license = "MIT"
 repository = "https://github.com/wulfalpha/rattio"
-homepage = "https://github.com/wulfalpha/rattio"
 
 [dependencies]
 anyhow = "1"
@@ -28,6 +27,9 @@ tokio-rustls = "0.26"
 toml = "0.8"
 unicode-width = "0.2"
 webpki-roots = "0.26"
+
+[target.'cfg(target_os = "linux")'.dependencies]
+mpris-server = "0.11"
 
 [target.'cfg(not(target_os = "linux"))'.dependencies]
 cpal = "0.15"

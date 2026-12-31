@@ -49,16 +49,9 @@ pub struct RenderView<'a> {
 }
 
 /// Manages CRT power-on / power-off transitions via `tachyonfx`.
+#[derive(Default)]
 pub struct CrtEffects {
     manager: EffectManager<()>,
-}
-
-impl Default for CrtEffects {
-    fn default() -> Self {
-        Self {
-            manager: EffectManager::default(),
-        }
-    }
 }
 
 impl CrtEffects {
@@ -549,8 +542,8 @@ fn render_control_bar(frame: &mut Frame, area: Rect, view: &RenderView<'_>) {
 }
 
 fn render_help_modal(frame: &mut Frame, area: Rect, keymap: KeymapKind, theme: &Theme) {
-    let w = area.width.min(78).max(36);
-    let h = area.height.min(26).max(12);
+    let w = area.width.clamp(36, 78);
+    let h = area.height.clamp(12, 26);
     let rect = Rect::new(
         area.x + area.width.saturating_sub(w) / 2,
         area.y + area.height.saturating_sub(h) / 2,
@@ -600,8 +593,10 @@ mod tests {
     fn render_at(width: u16, height: u16, theme: &Theme) -> String {
         let stations = seed_stations();
         let refs: Vec<&Station> = stations.iter().collect();
-        let mut status = PlayerStatus::default();
-        status.state = PlayerState::Playing;
+        let mut status = PlayerStatus {
+            state: PlayerState::Playing,
+            ..PlayerStatus::default()
+        };
         status.now_playing.station = stations[3].name.clone();
         status.now_playing.title = "D. Batistatos - This Road".into();
         status.now_playing.codec = "MP3".into();

@@ -14,7 +14,7 @@ A vintage CRT/Nixie terminal internet radio receiver written in Rust with **Rata
   - Bit-exact stream recording (`r` + `.cue` track sheet) and 24 MiB rolling-buffer single-track recording from the start of the song (`R`)—available on the native pure-Rust path.
   - Optional local **`mpv` IPC** backup backend via explicit `--backend mpv` or `backend = "mpv"` in `config.toml`.
 - **`stations.toml` Library + Importers:** Atomic writes (`fsync` + rename), 2-second external-edit hot-reload with conflict protection, `$VISUAL`/`$EDITOR` round-trip (`e`), `--import-csv` (`pyode`-compatible), `--import-json`, and `--json` machine-readable output.
-- **Discovery, History & Sleep Timer:** Built-in [radio-browser.info](https://www.radio-browser.info/) search & category browser (`/`) with live `Space` audition and UUID stale-URL auto-repair, append-only track history (`t`, `c` OSC 52 + clipboard), and sleep timer (`z` / `--sleep`) with 30-second fade-out.
+- **Discovery, History, MPRIS & Sleep Timer:** Built-in [radio-browser.info](https://www.radio-browser.info/) search & category browser (`/`) with live `Space` audition and UUID stale-URL auto-repair, append-only track history (`t`, `c` OSC 52 + clipboard), pure-Rust Linux **MPRIS** desktop media controls & volume slider (`--no-media-keys` to disable), and sleep timer (`z` / `--sleep`) with 30-second fade-out.
 
 ## Building & Running
 
@@ -39,6 +39,7 @@ rattio --themes [--json]                # List built-in & custom .tcss themes
 rattio --export-theme receiver          # Print starter .tcss to stdout
 rattio --backend mpv                    # Opt in to local mpv JSON IPC backend
 rattio --sleep 30                       # Start with a 30-minute sleep timer
+rattio --no-media-keys                  # Disable MPRIS desktop media keys for this run
 rattio --play <URL> --seconds 10 --silent  # Headless stream test harness
 ```
 

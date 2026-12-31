@@ -75,10 +75,10 @@ impl PlayerBackend for NativePlayer {
         let session_id = self.generation.fetch_add(1, Ordering::SeqCst) + 1;
         self.paused.store(false, Ordering::SeqCst);
         self.meter.clear();
-        if let Ok(mut rec) = self.recorder.lock() {
-            if let Some(mut r) = rec.take() {
-                r.stop();
-            }
+        if let Ok(mut rec) = self.recorder.lock()
+            && let Some(mut r) = rec.take()
+        {
+            r.stop();
         }
 
         if let Ok(mut st) = self.shared.lock() {
@@ -124,10 +124,10 @@ impl PlayerBackend for NativePlayer {
         self.generation.fetch_add(1, Ordering::SeqCst);
         self.paused.store(false, Ordering::SeqCst);
         self.meter.clear();
-        if let Ok(mut rec) = self.recorder.lock() {
-            if let Some(mut r) = rec.take() {
-                r.stop();
-            }
+        if let Ok(mut rec) = self.recorder.lock()
+            && let Some(mut r) = rec.take()
+        {
+            r.stop();
         }
         if let Ok(mut st) = self.shared.lock() {
             st.state = PlayerState::Idle;

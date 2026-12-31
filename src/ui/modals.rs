@@ -135,9 +135,9 @@ impl ThemeModal {
 #[derive(Debug, Clone)]
 pub enum ActiveModal {
     Help,
-    Directory(DirectoryModal),
+    Directory(Box<DirectoryModal>),
     History(HistoryModal),
-    Themes(ThemeModal),
+    Themes(Box<ThemeModal>),
 }
 
 pub fn render_directory_modal(
@@ -404,8 +404,8 @@ pub fn render_history_modal(
 }
 
 pub fn render_theme_modal(frame: &mut Frame, area: Rect, modal: &ThemeModal, theme: &Theme) {
-    let w = area.width.min(64).max(32);
-    let h = area.height.min(18).max(9);
+    let w = area.width.clamp(32, 64);
+    let h = area.height.clamp(9, 18);
     let rect = Rect::new(
         area.x + area.width.saturating_sub(w) / 2,
         area.y + area.height.saturating_sub(h) / 2,
